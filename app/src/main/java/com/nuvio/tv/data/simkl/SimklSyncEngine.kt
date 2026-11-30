@@ -28,7 +28,7 @@ class SimklSyncEngine internal constructor(
             current.lastFullReconciledAtEpochMs?.let { lastFull ->
                 nowEpochMs() - lastFull >= FULL_RECONCILIATION_INTERVAL_MS
             } == true
-        ) return initialSync()
+        ) return initialSync(previous = current.takeIf(SimklSyncSnapshot::isInitialized))
 
         val activities = remote.fetchActivities()
         // A snapshot whose sessions were never read is completed even when nothing else changed:
@@ -44,7 +44,7 @@ class SimklSyncEngine internal constructor(
                 lastCheckedAtEpochMs = nowEpochMs()
             )
         }
-        if (current.watermark == null) return initialSync()
+        if (current.watermark == null) return initialSync(previous = current)
 
         var entries = current.entries
         if (hasAllItemsActivityChanged(current.activities, activities)) {
@@ -94,7 +94,12 @@ class SimklSyncEngine internal constructor(
         ).reconcileWatchedPlayback()
     }
 
-    private suspend fun initialSync(): SimklSyncSnapshot {
+    /**
+     * Pulls the whole library again. A full reconciliation of an initialized snapshot passes it as
+     * [previous], so the rewatch read keeps the stored runs and sessions on the same terms as a
+     * delta sync: a failed read or a plan that has not loaded yet must not blank the row.
+     */
+    private suspend fun initialSync(previous: SimklSyncSnapshot? = null): SimklSyncSnapshot {
         // Read the activity snapshot before the pulls. A change that lands during the pull is then
         // older than the watermark and is picked up by the next delta, instead of being stamped
         // after it and silently skipped.
@@ -106,7 +111,7 @@ class SimklSyncEngine internal constructor(
         }
         val playback = remote.fetchPlayback()
         val now = nowEpochMs()
-        val rewatch = readRewatchRuns(current = null)
+        val rewatch = readRewatchRuns(current = previous)
         return SimklSyncSnapshot(
             isInitialized = true,
             watermark = activities.all,

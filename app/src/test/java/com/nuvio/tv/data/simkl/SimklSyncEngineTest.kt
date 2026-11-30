@@ -116,17 +116,17 @@ class SimklSyncEngineTest {
             lastFullReconciledAtEpochMs = 100L
         )
         val remote = ScriptedRemote(
+            Step.Activities(activities(all = "v1")),
             Step.AllItems(
                 SimklMediaType.SHOWS,
                 responseOf(entry(SimklMediaType.SHOWS, "1", SimklListStatus.DROPPED))
             ),
             Step.AllItems(SimklMediaType.MOVIES, SimklAllItemsResponse(movies = emptyList())),
             Step.AllItems(SimklMediaType.ANIME, SimklAllItemsResponse(anime = emptyList())),
-            Step.Playback(emptyList()),
-            Step.Activities(activities(all = "v1"))
+            Step.Playback(emptyList())
         )
 
-        val result = SimklSyncEngine(remote) { 900L }.synchronize(
+        val result = engine(remote) { 900L }.synchronize(
             current,
             forceFullReconciliation = true
         )
@@ -150,14 +150,14 @@ class SimklSyncEngineTest {
             entries = listOf(entry(SimklMediaType.SHOWS, "1"))
         )
         val remote = ScriptedRemote(
+            Step.Activities(activities(all = "v1")),
             Step.AllItems(SimklMediaType.SHOWS, SimklAllItemsResponse(shows = emptyList())),
             Step.AllItems(SimklMediaType.MOVIES, SimklAllItemsResponse(movies = emptyList())),
             Step.AllItems(SimklMediaType.ANIME, SimklAllItemsResponse(anime = emptyList())),
-            Step.Playback(emptyList()),
-            Step.Activities(activities(all = "v1"))
+            Step.Playback(emptyList())
         )
 
-        val result = SimklSyncEngine(remote) { 900L }.synchronize(current)
+        val result = engine(remote) { 900L }.synchronize(current)
 
         assertEquals(2, result.schemaVersion)
         assertTrue(result.entries.isEmpty())
@@ -176,14 +176,14 @@ class SimklSyncEngineTest {
             lastFullReconciledAtEpochMs = 100L
         )
         val remote = ScriptedRemote(
+            Step.Activities(activities(all = "v1")),
             Step.AllItems(SimklMediaType.SHOWS, SimklAllItemsResponse(shows = emptyList())),
             Step.AllItems(SimklMediaType.MOVIES, SimklAllItemsResponse(movies = emptyList())),
             Step.AllItems(SimklMediaType.ANIME, SimklAllItemsResponse(anime = emptyList())),
-            Step.Playback(emptyList()),
-            Step.Activities(activities(all = "v1"))
+            Step.Playback(emptyList())
         )
 
-        val result = SimklSyncEngine(remote) { 100L + day }.synchronize(current)
+        val result = engine(remote) { 100L + day }.synchronize(current)
 
         assertTrue(result.entries.isEmpty())
         assertEquals(100L + day, result.lastFullReconciledAtEpochMs)
@@ -695,6 +695,29 @@ class SimklSyncEngineTest {
         assertEquals(listOf(previousSession), result.rewatchSessions)
         assertEquals("v2", result.watermark)
         assertFalse(result.rewatchSessionsComplete)
+        assertTrue(remote.isExhausted)
+    }
+
+    @Test
+    fun `a failed rewatch read during a full reconciliation keeps the stored runs`() = runBlocking {
+        settingsDataStore.setSimklRewatchMode(SimklRewatchMode.SEMI_AUTOMATIC)
+        val day = 24L * 60L * 60L * 1_000L
+        val current = storedRewatchSnapshot().copy(lastFullReconciledAtEpochMs = 100L)
+        val remote = ScriptedRemote(
+            Step.Activities(activities(all = "v1", library = "l1", playback = "p1")),
+            Step.AllItems(SimklMediaType.SHOWS, responseOf(entry(SimklMediaType.SHOWS, "1"))),
+            Step.AllItems(SimklMediaType.MOVIES, SimklAllItemsResponse(movies = emptyList())),
+            Step.AllItems(SimklMediaType.ANIME, SimklAllItemsResponse(anime = emptyList())),
+            Step.Playback(emptyList()),
+            Step.Failure(IllegalStateException("network"))
+        )
+
+        val result = engine(remote) { 100L + day }.synchronize(current)
+
+        assertEquals(current.rewatchRuns, result.rewatchRuns)
+        assertEquals(current.rewatchSessions, result.rewatchSessions)
+        assertFalse(result.rewatchSessionsComplete)
+        assertEquals(100L + day, result.lastFullReconciledAtEpochMs)
         assertTrue(remote.isExhausted)
     }
 
