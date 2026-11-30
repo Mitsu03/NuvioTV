@@ -73,7 +73,7 @@ class SimklRewatchPlanLoadTest {
 
         coVerifyOrder {
             fixture.authRepository.ensurePlanLoaded()
-            fixture.engine.synchronize(any())
+            fixture.engine.synchronize(any(), any())
         }
     }
 
@@ -83,7 +83,7 @@ class SimklRewatchPlanLoadTest {
 
         fixture.repository.refresh(TrackingRefreshIntent.USER_INITIATED)
 
-        coVerify(exactly = 1) { fixture.engine.synchronize(any()) }
+        coVerify(exactly = 1) { fixture.engine.synchronize(any(), any()) }
         coVerify(exactly = 0) { fixture.authRepository.ensurePlanLoaded() }
     }
 
@@ -93,13 +93,13 @@ class SimklRewatchPlanLoadTest {
 
         fixture.repository.refresh(TrackingRefreshIntent.USER_INITIATED)
 
-        coVerify(exactly = 1) { fixture.engine.synchronize(any()) }
+        coVerify(exactly = 1) { fixture.engine.synchronize(any(), any()) }
         coVerify(exactly = 0) { fixture.authRepository.ensurePlanLoaded() }
     }
 
     private class Fixture(mode: SimklRewatchMode, accountType: String?) {
         val engine = mockk<SimklSyncEngine>().also { engine ->
-            coEvery { engine.synchronize(any()) } answers { firstArg() }
+            coEvery { engine.synchronize(any(), any()) } answers { firstArg() }
         }
         val authRepository = mockk<SimklAuthRepository>(relaxed = true)
         private val settingsDataStore = TraktSettingsDataStore(
