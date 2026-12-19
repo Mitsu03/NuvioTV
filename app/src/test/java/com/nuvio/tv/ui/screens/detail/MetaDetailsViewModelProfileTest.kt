@@ -264,7 +264,10 @@ class MetaDetailsViewModelProfileTest {
             },
             mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), profileManager,
             mockk<MetaDetailsSessionState>(relaxed = true) { every { getNextToWatch(any(), any(), any(), any()) } returns null },
-            holder, mockk(relaxed = true),
+            holder,
+            mockk<com.nuvio.tv.data.filler.FillerEpisodeRepository>(relaxed = true),
+            mockk<com.nuvio.tv.data.filler.FillerEpisodeSettings>(relaxed = true) { every { enabled } returns MutableStateFlow(false) },
+            mockk(relaxed = true),
             mockk<SimklSyncRepository>(relaxed = true) { every { state } returns MutableStateFlow(SimklSyncState()) },
             mockk(relaxed = true), SavedStateHandle(mapOf("itemId" to contentId, "itemType" to itemType))
         )
