@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Nuvio</string>
     <string name="tv_channel_continue_watching">Continue Watching</string>
     <string name="type_movie">Movie</string>
@@ -1187,8 +1187,8 @@
     <string name="layout_season_posters_sub">Show seasons as posters instead of text tabs when available.</string>
     <string name="layout_blur_unwatched">Blur Unwatched Episodes</string>
     <string name="layout_blur_unwatched_sub">Blur episode thumbnails until watched to avoid spoilers.</string>
-    <string name="layout_tag_filler_episodes">Tag Filler Episodes</string>
-    <string name="layout_tag_filler_episodes_sub">Adds [Filler] to anime episodes that AnimeFillerList marks as pure filler. Mixed canon/filler episodes are left alone.</string>
+    <string name="layout_tag_filler_episodes" tools:ignore="MissingTranslation">Tag Filler Episodes</string>
+    <string name="layout_tag_filler_episodes_sub" tools:ignore="MissingTranslation">Adds [Filler] to anime episodes that AnimeFillerList marks as pure filler. Mixed canon/filler episodes are left alone.</string>
     <string name="episode_filler_tag" translatable="false">[Filler]</string>
     <string name="layout_episode_options_overlay">Episode Options Overlay</string>
     <string name="layout_episode_options_overlay_sub">Choose the appearance shown when holding an episode.</string>
