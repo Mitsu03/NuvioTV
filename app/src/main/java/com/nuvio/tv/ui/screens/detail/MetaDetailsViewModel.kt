@@ -64,6 +64,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -230,6 +231,7 @@ class MetaDetailsViewModel @Inject constructor(
         observeBlurUnwatchedEpisodes()
         observeFillerEpisodes()
         observeSeasonPostersEnabled()
+        observeBackgroundMode()
         observeEpisodeOptionsOverlayStyle()
         observeOverallRatingsVisibility()
         observeDetailImdbRatingsVisibility()
@@ -773,6 +775,18 @@ class MetaDetailsViewModel @Inject constructor(
         }
     }
 
+    private fun observeBackgroundMode() {
+        viewModelScope.launch {
+            layoutPreferenceDataStore.detailBackgroundMode
+                .distinctUntilChanged()
+                .collectLatest { mode ->
+                    _uiState.update { state ->
+                        if (state.backgroundMode == mode) state else state.copy(backgroundMode = mode)
+                    }
+                }
+        }
+    }
+
     private fun observeEpisodeOptionsOverlayStyle() {
         viewModelScope.launch {
             layoutPreferenceDataStore.episodeOptionsOverlayStyle
@@ -1166,8 +1180,10 @@ class MetaDetailsViewModel @Inject constructor(
         // Home rows usually fetched this title's ratings already. Showing them with the meta avoids a second
         // layout and draw of the hero when they would land a moment later, which froze a playing trailer.
         val cachedMdbListRatings = if (isServerItem) null else cachedMdbListRatings(enriched)
+        val detailMeta = withHandoffTrailer(enriched)
+        if (trailerHandoffActive) withContext(Dispatchers.Default) { detailMeta.watchableEpisodes() }
         applyMeta(
-            meta = withHandoffTrailer(enriched),
+            meta = detailMeta,
             initialNextToWatch = cachedNextToWatch,
             cachedMdbListRatings = cachedMdbListRatings
         )
@@ -1377,7 +1393,14 @@ class MetaDetailsViewModel @Inject constructor(
             } catch (error: Exception) {
                 Log.w(TAG, "Failed to load more Trakt comments for ${meta.id}: ${error.message}")
                 _uiState.update { current ->
-                    if (current.meta?.id != meta.id) current else current.copy(isCommentsLoadingMore = false)
+                    if (current.meta?.id != meta.id) {
+                        current
+                    } else {
+                        current.copy(
+                            isCommentsLoadingMore = false,
+                            commentsPageCount = current.commentsCurrentPage
+                        )
+                    }
                 }
             }
         }
